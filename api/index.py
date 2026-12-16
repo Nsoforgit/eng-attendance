@@ -198,7 +198,7 @@ def verify_access_token(authorization: Optional[str] = Header(None)) -> Dict[str
     if not authorization or not authorization.startswith("Bearer "):
         raise HTTPException(
             status_code=401,
-            detail="Authentication required: Please unlock this portal with your Role PIN/Credentials first."
+            detail="Sign in first to access this section."
         )
     token = authorization.split(" ", 1)[1].strip()
     try:
@@ -206,7 +206,7 @@ def verify_access_token(authorization: Optional[str] = Header(None)) -> Dict[str
     except Exception:
         raise HTTPException(
             status_code=401,
-            detail="Session expired or invalid security token. Please sign in to the portal again."
+            detail="Your session expired. Sign in again."
         )
 
 
@@ -549,9 +549,9 @@ def get_db():
 # =====================================================================
 
 app = FastAPI(
-    title="EngAttend Biometric API (300L-500L)",
-    description="Zero-Impersonation Biometric Attendance & HOD 70% Exam Eligibility System for Engineering",
-    version="1.2.0",
+    title="EngAttend API",
+    description="Engineering Attendance and 70% Exam Eligibility API",
+    version="1.3.0",
 )
 
 app.add_middleware(
@@ -727,9 +727,9 @@ def role_portal_login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
 
     if role == "hod":
         if not payload.pin:
-            raise HTTPException(status_code=400, detail="Enter the Department HOD Security PIN.")
+            raise HTTPException(status_code=400, detail="Enter the HOD PIN.")
         if hash_pin(payload.pin) != dept.hod_pin_hash:
-            raise HTTPException(status_code=401, detail="Invalid HOD PIN for this department.")
+            raise HTTPException(status_code=401, detail="Wrong HOD PIN for this department.")
         token = create_access_token({
             "role": "hod",
             "department_id": dept.id,
@@ -737,7 +737,7 @@ def role_portal_login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
             "actor_name": dept.hod_name,
         })
         return {
-            "message": f"Welcome, {dept.hod_name} (HOD, {dept.code})",
+            "message": f"Signed in as {dept.hod_name} ({dept.code})",
             "token": token,
             "role": "hod",
             "department_id": dept.id,
@@ -746,22 +746,22 @@ def role_portal_login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
 
     elif role == "lecturer":
         if not payload.pin:
-            raise HTTPException(status_code=400, detail="Enter your Course Lecturer Access PIN.")
+            raise HTTPException(status_code=400, detail="Enter your course PIN.")
         if not payload.course_id:
-            raise HTTPException(status_code=400, detail="Select your assigned course to unlock your isolated Course Lecturer workspace.")
+            raise HTTPException(status_code=400, detail="Select a course first.")
 
         matched_course = db.query(Course).filter(
             Course.id == payload.course_id,
             Course.department_id == dept.id,
         ).first()
         if not matched_course:
-            raise HTTPException(status_code=404, detail="Selected course was not found in this department.")
+            raise HTTPException(status_code=404, detail="Course not found in this department.")
 
         pin_h = hash_pin(payload.pin)
         if pin_h != matched_course.lecturer_pin_hash:
             raise HTTPException(
                 status_code=401,
-                detail=f"Invalid Lecturer PIN for {matched_course.course_code}. Only lecturers assigned to {matched_course.course_code} can access its database."
+                detail=f"Wrong PIN for {matched_course.course_code}."
             )
 
         assigned_list = parse_assigned_lecturers(matched_course.lecturer_name)
@@ -780,7 +780,7 @@ def role_portal_login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
             "actor_name": actor,
         })
         return {
-            "message": f"Isolated Course Workspace Unlocked: {matched_course.course_code} — {chosen_lecturer}",
+            "message": f"Signed in: {matched_course.course_code} ({chosen_lecturer})",
             "token": token,
             "role": "lecturer",
             "department_id": dept.id,
@@ -796,18 +796,18 @@ def role_portal_login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
 
     elif role == "courserep":
         if not payload.pin:
-            raise HTTPException(status_code=400, detail="Enter the Level Course Rep PIN.")
+            raise HTTPException(status_code=400, detail="Enter the Course Rep PIN.")
         if payload.level not in (300, 400, 500):
             raise HTTPException(
                 status_code=400,
-                detail="Please select your Assigned Level (300 Level, 400 Level, or 500 Level) before entering your PIN."
+                detail="Select your level (300, 400, or 500) first."
             )
         rep = get_or_create_course_rep(db, dept, payload.level)
         pin_h = hash_pin(payload.pin)
         if pin_h != rep.pin_hash:
             raise HTTPException(
                 status_code=401,
-                detail=f"Invalid PIN for {payload.level} Level Course Rep ({dept.code}). Only the authorized {payload.level}L Course Rep can unlock this level."
+                detail=f"Wrong PIN for {payload.level}L Course Rep ({dept.code})."
             )
         actor = f"{rep.full_name} ({rep.level}L)"
         token = create_access_token({
@@ -820,7 +820,7 @@ def role_portal_login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
             "actor_name": actor,
         })
         return {
-            "message": f"Isolated {rep.level} Level Course Rep Dashboard Unlocked: {rep.full_name}",
+            "message": f"Signed in: {rep.full_name} ({rep.level}L)",
             "token": token,
             "role": "courserep",
             "department_id": dept.id,
@@ -832,13 +832,13 @@ def role_portal_login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
 
     elif role == "student":
         if not payload.matric_no:
-            raise HTTPException(status_code=400, detail="Enter your Matriculation Number to unlock your Student Portal.")
+            raise HTTPException(status_code=400, detail="Enter your matric number.")
         matric = payload.matric_no.strip().upper()
         st = db.query(Student).filter(Student.matric_no == matric).first()
         if not st:
             raise HTTPException(
                 status_code=404,
-                detail=f"Matric No '{matric}' is not enrolled yet. Please meet your Level Course Rep to enroll your biometrics."
+                detail=f"Matric number {matric} is not registered yet. Ask your Course Rep to enroll you."
             )
         token = create_access_token({
             "role": "student",
@@ -848,7 +848,7 @@ def role_portal_login(payload: AuthLoginRequest, db: Session = Depends(get_db)):
             "actor_name": st.full_name,
         })
         return {
-            "message": f"Welcome, {st.full_name} ({st.matric_no})",
+            "message": f"Signed in as {st.full_name} ({st.matric_no})",
             "token": token,
             "role": "student",
             "department_id": st.department_id,
@@ -1098,7 +1098,7 @@ def update_course_lecturer_pin(
     if role == "lecturer" and claims.get("course_id") != course_id:
         raise HTTPException(
             status_code=403,
-            detail="Strict Course Isolation: You can only modify the security PIN for your own assigned course."
+            detail="You can only change the PIN for your own course."
         )
     course = db.query(Course).filter(Course.id == course_id).first()
     if not course:
@@ -1112,7 +1112,7 @@ def update_course_lecturer_pin(
     db.commit()
     db.refresh(course)
     return {
-        "message": f"Updated private Lecturer Access PIN for {course.course_code}. Only {course.lecturer_name} can unlock this course.",
+        "message": f"Updated PIN for {course.course_code}.",
         "course_id": course.id,
         "course_code": course.course_code,
         "lecturer_name": course.lecturer_name,
@@ -1185,7 +1185,7 @@ def update_level_course_rep(
     if role == "courserep" and (claims.get("department_id") != department_id or claims.get("level") != level):
         raise HTTPException(
             status_code=403,
-            detail=f"Strict Level Isolation: You are signed in as {claims.get('level')}L Course Rep and cannot modify {level}L Course Rep credentials."
+            detail=f"You are signed in as {claims.get('level')}L Course Rep and cannot edit {level}L settings."
         )
     if level not in (300, 400, 500):
         raise HTTPException(status_code=400, detail="Level must be 300, 400, or 500.")
@@ -1271,28 +1271,28 @@ def enroll_student_biometrics(
     if role == "courserep" and claims.get("level") and claims.get("level") != payload.level:
         raise HTTPException(
             status_code=403,
-            detail=f"Strict Level Isolation: You are signed in as the {claims.get('level')} Level Course Rep and can only enroll {claims.get('level')} Level students."
+            detail=f"You can only enroll {claims.get('level')}L students."
         )
 
     matric = payload.matric_no.strip().upper()
     if len(matric) < 3:
-        raise HTTPException(status_code=400, detail="Please enter a valid Matriculation Number.")
+        raise HTTPException(status_code=400, detail="Enter a valid matric number.")
 
     email_clean = payload.email.strip().lower()
     if not email_clean or "@" not in email_clean:
         raise HTTPException(
             status_code=400,
-            detail="A valid Institutional Email is required so the HOD can send attendance warnings."
+            detail="Enter a valid student email address."
         )
 
     face_vec = payload.face_descriptor
     if not face_vec or len(face_vec) != 128:
         raise HTTPException(
             status_code=400,
-            detail="Mandatory 128D Neural Face KYC Required: Please activate the Enrollment Camera and capture the student's live 128D facial signature before enrolling."
+            detail="Capture a clear face photo before saving."
         )
 
-    # 1:N Duplicate Face KYC Check: Ensure this face is not already registered to a different Matric Number
+    # 1:N Duplicate Face Check
     other_students = db.query(Student).filter(Student.matric_no != matric, Student.face_descriptor_json.isnot(None)).all()
     for other in other_students:
         try:
@@ -1303,7 +1303,7 @@ def enroll_student_biometrics(
                 if d_other <= 0.42 or s_other >= 0.91:
                     raise HTTPException(
                         status_code=403,
-                        detail=f"Duplicate Biometric Face Block: This face is already enrolled under {other.full_name} ({other.matric_no}) [L2: {d_other:.3f}]. One person cannot register for multiple Matric Numbers."
+                        detail=f"This face is already registered to {other.full_name} ({other.matric_no})."
                     )
         except HTTPException:
             raise
@@ -1342,7 +1342,7 @@ def enroll_student_biometrics(
     db.commit()
     db.refresh(student)
     return {
-        "message": f"128D Neural Face Biometrics & Institutional Email enrolled for {student.full_name} ({student.matric_no} • {student.level}L)",
+        "message": f"Enrolled {student.full_name} ({student.matric_no}, {student.level}L).",
         "student": {
             "id": student.id,
             "matric_no": student.matric_no,
@@ -1372,7 +1372,7 @@ def start_lecture_session(
     if role == "lecturer" and claims.get("course_id") and claims.get("course_id") != payload.course_id:
         raise HTTPException(
             status_code=403,
-            detail=f"Strict Course Isolation: You are signed in to {claims.get('course_code')}. You cannot launch or modify sessions for another lecturer's course."
+            detail=f"You are signed in to {claims.get('course_code')} and cannot start sessions for another course."
         )
 
     course = db.query(Course).filter(Course.id == payload.course_id).first()
@@ -1382,7 +1382,7 @@ def start_lecture_session(
     if role == "courserep" and claims.get("level") and claims.get("level") != course.level:
         raise HTTPException(
             status_code=403,
-            detail=f"Strict Level Isolation: {claims.get('level')}L Course Rep cannot start sessions for a {course.level}L course."
+            detail=f"{claims.get('level')}L Course Rep cannot start sessions for a {course.level}L course."
         )
 
     assigned_list = parse_assigned_lecturers(course.lecturer_name)
@@ -1420,7 +1420,7 @@ def start_lecture_session(
     db.commit()
     db.refresh(sess)
     return {
-        "message": f"Live session launched for {course.course_code} — Classroom PIN #{1}/5: {pin_4digit} (Expires in 2 mins; Total window: 10 mins)",
+        "message": f"Session started for {course.course_code}. Class PIN (1/5): {pin_4digit}",
         "session": {
             "id": sess.id,
             "session_uid": sess.session_uid,
@@ -1545,21 +1545,21 @@ def regenerate_classroom_pin(
     if role == "lecturer" and claims.get("course_id") and claims.get("course_id") != sess.course_id:
         raise HTTPException(
             status_code=403,
-            detail="Strict Course Isolation: You cannot generate a Classroom PIN for another course's session."
+            detail="You cannot generate a PIN for another course."
         )
 
     lifecycle = sync_session_lifecycle(sess, db)
     if sess.status != "ACTIVE":
         raise HTTPException(
             status_code=403,
-            detail="Immutable Session Lock (Layer 3): This session has already been locked/closed inside the classroom and can NEVER be reopened."
+            detail="This session is closed and cannot be reopened."
         )
 
     current_gen = sess.pin_generation_count or 1
     if current_gen >= 5:
         raise HTTPException(
             status_code=403,
-            detail="Maximum 5 PIN Generations Reached (5 x 2 mins = 10 mins total attendance limit). No more PINs can be generated for this session."
+            detail="All 5 PINs have been used for this session (10-minute limit)."
         )
 
     now = datetime.now(timezone.utc)
@@ -1579,7 +1579,7 @@ def regenerate_classroom_pin(
 
     updated = sync_session_lifecycle(sess, db)
     return {
-        "message": f"New 4-Digit Classroom PIN Generated (#{sess.pin_generation_count} of 5): {new_pin} — Call out to students in class (Valid for 2 minutes)!",
+        "message": f"New class PIN ({sess.pin_generation_count}/5): {new_pin} (valid for 2 minutes).",
         "classroom_pin": new_pin,
         "pin_generation_count": sess.pin_generation_count,
         "max_pin_generations": 5,
@@ -1606,25 +1606,25 @@ def close_session(
     if role == "lecturer" and claims.get("course_id") and claims.get("course_id") != sess.course_id:
         raise HTTPException(
             status_code=403,
-            detail="Strict Course Isolation: You cannot lock or modify a session belonging to another course."
+            detail="You cannot close a session for another course."
         )
 
     if sess.status == "CLOSED":
-        return {"message": f"Session {session_uid} is already permanently locked and cannot be modified."}
+        return {"message": f"Session {session_uid} is already closed."}
 
     sess.status = "CLOSED"
     sess.closed_at = datetime.now(timezone.utc)
     db.commit()
-    return {"message": f"Session {session_uid} (Taught by {sess.started_by}) permanently closed and locked inside classroom. It can never be reopened."}
+    return {"message": f"Session {session_uid} closed."}
 
 
 @router.post("/sessions/{session_uid}/reopen")
 @router.post("/api/sessions/{session_uid}/reopen")
 def reopen_session_forbidden(session_uid: str):
-    """Layer 3 Anti-Favoritism Guard: Explicitly rejects any attempt to reopen a closed lecture session."""
+    """Rejects attempts to reopen a closed lecture session."""
     raise HTTPException(
         status_code=403,
-        detail="Layer 3 Anti-Backdoor Policy: Once a class attendance session is locked inside the classroom, it is permanently sealed and can NEVER be reopened after class."
+        detail="Closed sessions cannot be reopened."
     )
 
 
@@ -1641,36 +1641,36 @@ def _process_single_checkin(
     # Enforce Layer 1 & Layer 3 lifecycle (2-min PIN expiry, 10-min hard window, permanent lock)
     lifecycle = sync_session_lifecycle(sess, db)
 
-    # LAYER 3 — Permanent Classroom Session Lock Check
+    # Check session lock & 10-minute window
     if sess.status != "ACTIVE":
         raise HTTPException(
             status_code=403,
-            detail="Layer 3 Session Lock: This class session has been locked inside the classroom (or its 10-minute attendance window has ended) and can no longer accept attendance."
+            detail="This session is closed and no longer taking attendance."
         )
 
     if allowed_course_id is not None and sess.course_id != allowed_course_id:
         raise HTTPException(
             status_code=403,
-            detail="Strict Course Isolation: You can only record or sync attendance for your own assigned course."
+            detail="You can only record attendance for your own course."
         )
     if allowed_level is not None and sess.level != allowed_level:
         raise HTTPException(
             status_code=403,
-            detail=f"Strict Level Isolation: You are signed in as the {allowed_level}L Course Rep and cannot record attendance for a {sess.level}L session."
+            detail=f"You can only record attendance for {allowed_level}L sessions."
         )
 
-    # LAYER 1 — 4-Digit Rotating Classroom PIN Verification (2 mins per PIN, max 5 generations = 10 mins)
+    # 4-digit Classroom PIN check (2 mins per PIN, max 5 PINs = 10 mins)
     submitted_pin = (item.classroom_pin or "").strip()
     if not submitted_pin:
         raise HTTPException(
             status_code=400,
-            detail="Layer 1 Classroom PIN Required: Enter the 4-digit Classroom Attendance PIN called out by your Course Lecturer inside the lecture hall."
+            detail="Enter the 4-digit class PIN from your lecturer."
         )
     if lifecycle["pin_is_expired"]:
         if lifecycle["generations_remaining"] > 0:
             raise HTTPException(
                 status_code=403,
-                detail=f"Layer 1 Classroom PIN Expired (2-minute limit elapsed)! Ask your Course Lecturer to generate the next 4-digit PIN (#{(sess.pin_generation_count or 1) + 1} of 5)."
+                detail=f"That PIN expired. Ask your lecturer for PIN #{(sess.pin_generation_count or 1) + 1}."
             )
         else:
             sess.status = "CLOSED"
@@ -1678,21 +1678,21 @@ def _process_single_checkin(
             db.commit()
             raise HTTPException(
                 status_code=403,
-                detail="Attendance Window Closed: All 5 PIN generations (10 minutes total) have expired and the session is now permanently locked."
+                detail="Attendance has closed (10-minute limit reached)."
             )
     if submitted_pin != sess.session_secret:
         raise HTTPException(
             status_code=403,
-            detail="Invalid 4-Digit Classroom PIN! The code you entered does not match the live PIN displayed on the Course Lecturer's dashboard."
+            detail="Wrong 4-digit class PIN."
         )
 
-    # LAYER 2 — Classroom GPS Geofencing Verification
+    # Classroom GPS geofence check
     distance_from_class_m: Optional[float] = None
     if sess.latitude is not None and sess.longitude is not None:
         if item.latitude is None or item.longitude is None:
             raise HTTPException(
                 status_code=403,
-                detail="Layer 2 Classroom GPS Geofence Required: You must allow Location/GPS access on your phone to prove you are physically inside the lecture hall (not at home)."
+                detail="Allow location access on your phone to confirm you are in the classroom."
             )
         distance_from_class_m = round(
             compute_haversine_meters(sess.latitude, sess.longitude, item.latitude, item.longitude), 1
@@ -1701,43 +1701,43 @@ def _process_single_checkin(
         if distance_from_class_m > allowed_radius_m:
             raise HTTPException(
                 status_code=403,
-                detail=f"Layer 2 GPS Geofence Violation: You are {distance_from_class_m:.0f}m away from the lecture hall (maximum allowed radius: {allowed_radius_m:.0f}m). Remote attendance from home/hostel is blocked!"
+                detail=f"You are {distance_from_class_m:.0f}m from the classroom (limit: {allowed_radius_m:.0f}m). Sign in from inside the hall."
             )
 
     matric = item.matric_no.strip().upper()
     student = db.query(Student).filter(Student.matric_no == matric).first()
     if not student:
-        raise HTTPException(status_code=404, detail=f"Student {matric} not found in registry.")
+        raise HTTPException(status_code=404, detail=f"Student {matric} not found.")
 
     if student.department_id != sess.department_id or student.level != sess.level:
         raise HTTPException(
             status_code=403,
-            detail=f"Level/Department mismatch: {matric} is {student.level}L, session is {sess.level}L."
+            detail=f"Level mismatch: {matric} is {student.level}L, session is {sess.level}L."
         )
 
     if not student.face_descriptor_json:
         raise HTTPException(
             status_code=403,
-            detail=f"Student {matric} has not enrolled their facial biometrics with the Level Course Rep yet."
+            detail=f"{matric} has no registered face yet. Meet your Course Rep to enroll."
         )
 
     if not item.face_descriptor or len(item.face_descriptor) != 128:
         raise HTTPException(
             status_code=400,
-            detail="Live 128D Neural Face Verification Required: You must verify your live face on your phone camera during the session to prove physical presence."
+            detail="Scan your face with the live camera to sign in."
         )
 
     stored_vec = json.loads(student.face_descriptor_json)
     if not stored_vec or len(stored_vec) != 128:
         raise HTTPException(
             status_code=403,
-            detail=f"Master 128D Face KYC Not Enrolled for {student.full_name} ({student.matric_no}): Please meet your Level Course Rep to capture your master face biometrics first."
+            detail=f"{student.full_name} needs a fresh face registration from the Course Rep."
         )
 
     euclidean_dist = compute_euclidean_distance(item.face_descriptor, stored_vec)
     sim = compute_cosine_similarity(item.face_descriptor, stored_vec)
 
-    # 1:N Impersonation Cross-Check: Check if the live face on camera actually belongs to a different enrolled classmate
+    # 1:N Impersonation Cross-Check
     other_students = db.query(Student).filter(
         Student.id != student.id,
         Student.face_descriptor_json.isnot(None)
@@ -1750,18 +1750,17 @@ def _process_single_checkin(
                 if o_dist < euclidean_dist and o_dist <= 0.44:
                     raise HTTPException(
                         status_code=403,
-                        detail=f"Impersonation Alert! The live face on camera matches {other.full_name} ({other.matric_no}), NOT {student.full_name} ({student.matric_no})! Attendance blocked."
+                        detail=f"Face matches {other.full_name} ({other.matric_no}), not {student.full_name}."
                     )
         except HTTPException:
             raise
         except Exception:
             pass
 
-    # Strict OPay / Moniepoint KYC 1:1 Threshold: L2 Euclidean Distance <= 0.42 AND Cosine Similarity >= 0.905 (90.5%)
     if euclidean_dist > 0.42 or sim < 0.905:
         raise HTTPException(
             status_code=403,
-            detail=f"Biometric Face Mismatch! The live face on camera does not match the enrolled KYC face for {student.full_name} ({student.matric_no}) [L2 Distance: {euclidean_dist:.3f} > 0.42 max, Similarity: {sim*100:.1f}% < 90.5% min]. Impersonation blocked."
+            detail=f"Face does not match {student.full_name} ({student.matric_no}). Face the light and try again."
         )
     confidence = round(max(sim, min(0.998, 1.0 - (euclidean_dist * 0.45))), 4)
 
@@ -1817,13 +1816,13 @@ def check_in_student(
     if claims.get("role") == "student" and claims.get("matric_no") != payload.matric_no.strip().upper():
         raise HTTPException(
             status_code=403,
-            detail="Anti-Impersonation Block: You can only check in with your own authenticated Student Profile!"
+            detail="You can only sign in with your own student account."
         )
     allowed_cid = claims.get("course_id") if claims.get("role") == "lecturer" else None
     allowed_lvl = claims.get("level") if claims.get("role") == "courserep" else None
     result = _process_single_checkin(payload, db, allowed_course_id=allowed_cid, allowed_level=allowed_lvl)
     return {
-        "message": f"Biometric attendance verified for {result['full_name']} (Class taught by {result.get('lecturer_on_duty', 'Lecturer')})",
+        "message": f"Attendance recorded for {result['full_name']}.",
         "record": result
     }
 
