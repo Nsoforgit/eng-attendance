@@ -37,12 +37,23 @@
     html {
       -webkit-tap-highlight-color: transparent;
       -webkit-text-size-adjust: 100%;
+      overflow-x: hidden;
+      max-width: 100%;
     }
     body {
       background-color: #090d16;
       color: #f3f4f6;
       min-height: 100dvh;
       overscroll-behavior-y: none;
+      overflow-x: hidden;
+      width: 100%;
+      max-width: 100vw;
+      position: relative;
+      touch-action: pan-y;
+    }
+    .overflow-x-auto {
+      touch-action: pan-x pan-y;
+      -webkit-overflow-scrolling: touch;
     }
     /* Mobile Touch Psychology & Native Ergonomics (Fitts' Law >=44px hit targets + <50ms active feedback) */
     button, [role="button"], select, label {
@@ -202,7 +213,7 @@
   <div id="toastBox" class="fixed bottom-20 sm:bottom-5 right-3 left-3 sm:left-auto sm:right-5 z-50 hidden max-w-md px-4 py-3 rounded-xl shadow-2xl border text-sm font-medium transition-all duration-300"></div>
 
   <!-- MAIN WORKSPACE -->
-  <main class="max-w-7xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+  <main class="w-full max-w-7xl mx-auto px-3.5 sm:px-6 py-5 sm:py-6 space-y-6 overflow-x-hidden">
 
     <!-- ======================================================================= -->
     <!-- ROLE SECURITY GATE (SHOWN WHEN ACTIVE PORTAL TAB IS NOT UNLOCKED)       -->
@@ -266,15 +277,21 @@
     <!-- ======================================================================= -->
     <!-- TAB 1: DEPARTMENT HOD COMMAND CENTER & 70% EXAM ELIGIBILITY PORTAL      -->
     <!-- ======================================================================= -->
-    <section id="panel-hod" class="hidden space-y-6">
+    <section id="panel-hod" class="hidden space-y-6 w-full max-w-full overflow-x-hidden">
       <!-- Top HOD Banner & Quick Actions -->
-      <div class="glass rounded-2xl p-5 sm:p-6 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-        <div>
-          <div class="flex items-center gap-2 text-emerald-400 text-xs font-mono uppercase tracking-wider mb-1">
-            <span>70% Exam Eligibility</span>
+      <div class="glass rounded-2xl p-4 sm:p-6 border border-slate-800 flex flex-col lg:flex-row lg:items-center justify-between gap-4 min-w-0">
+        <div class="min-w-0">
+          <div class="flex items-center gap-1.5 flex-wrap text-emerald-400 text-xs font-mono uppercase tracking-wider mb-1">
+            <span>70% Eligibility</span>
             <span id="hodSemesterPill" class="px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30">First Semester</span>
+            <button type="button" onclick="toggleInfoTip('info-hod')" aria-label="Eligibility info" class="no-print inline-flex items-center justify-center w-11 h-11 -my-2.5 rounded-full text-slate-400 hover:text-emerald-300 transition min-h-[44px]">
+              <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7.5"/><path stroke-linecap="round" d="M10 9v4.5M10 6.5h.01"/></svg>
+            </button>
           </div>
-          <h2 id="hodDeptHeading" class="font-display text-2xl sm:text-3xl font-bold text-white">Department of Petroleum Engineering (PEE)</h2>
+          <div id="info-hod" class="hidden mb-2 p-2.5 rounded-xl bg-slate-950/90 border border-emerald-500/30 text-xs text-slate-300 max-w-xl">
+            Students need at least 70% attendance in a course to sit for the exam. <span class="text-emerald-400 font-bold">✓</span> = Eligible (≥70%), <span class="text-rose-400 font-bold">✕</span> = Barred (&lt;70%). Tap a student's email to send an attendance notice.
+          </div>
+          <h2 id="hodDeptHeading" class="font-display text-xl sm:text-3xl font-bold text-white break-words">Department of Petroleum Engineering (PEE)</h2>
           <div class="flex items-center gap-2 flex-wrap mt-1">
             <p id="hodNameSub" class="text-sm text-slate-300">HOD: Prof. E. O. Adewale</p>
             <button onclick="openEditHodProfileModal()" class="no-print px-2.5 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-medium transition min-h-[44px]">
@@ -299,43 +316,46 @@
       </div>
 
       <!-- Summary KPI Cards -->
-      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div class="glass rounded-xl p-4 border border-slate-800">
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+        <div class="glass rounded-xl p-3.5 sm:p-4 border border-slate-800 min-w-0">
           <p class="text-xs text-slate-400 uppercase font-mono">Courses</p>
-          <p id="kpiCoursesCount" class="font-display text-3xl font-bold text-white mt-1">0</p>
-          <p id="kpiSemesterSub" class="text-[11px] text-slate-500 mt-1">300L, 400L &amp; 500L</p>
+          <p id="kpiCoursesCount" class="font-display text-2xl sm:text-3xl font-bold text-white mt-1">0</p>
+          <p id="kpiSemesterSub" class="hidden text-[11px] text-slate-500 mt-1">300L-500L</p>
         </div>
-        <div class="glass rounded-xl p-4 border border-slate-800">
-          <p class="text-xs text-slate-400 uppercase font-mono">Required</p>
-          <p class="font-display text-3xl font-bold text-emerald-400 mt-1">70%</p>
-          <p class="text-[11px] text-slate-500 mt-1">Exam cutoff</p>
+        <div class="glass rounded-xl p-3.5 sm:p-4 border border-slate-800 min-w-0">
+          <p class="text-xs text-slate-400 uppercase font-mono">Cutoff</p>
+          <p class="font-display text-2xl sm:text-3xl font-bold text-emerald-400 mt-1">70%</p>
         </div>
-        <div class="glass rounded-xl p-4 border border-emerald-500/30 bg-emerald-950/15">
-          <p class="text-xs text-emerald-300 uppercase font-mono">Eligible (≥70%)</p>
-          <p id="kpiEligibleCount" class="font-display text-3xl font-bold text-emerald-400 mt-1">0</p>
+        <div class="glass rounded-xl p-3.5 sm:p-4 border border-emerald-500/30 bg-emerald-950/15 min-w-0">
+          <p class="text-xs text-emerald-300 uppercase font-mono">✓ Eligible</p>
+          <p id="kpiEligibleCount" class="font-display text-2xl sm:text-3xl font-bold text-emerald-400 mt-1">0</p>
         </div>
-        <div class="glass rounded-xl p-4 border border-rose-500/30 bg-rose-950/15">
-          <p class="text-xs text-rose-300 uppercase font-mono">Barred (&lt;70%)</p>
-          <p id="kpiBarredCount" class="font-display text-3xl font-bold text-rose-400 mt-1">0</p>
+        <div class="glass rounded-xl p-3.5 sm:p-4 border border-rose-500/30 bg-rose-950/15 min-w-0">
+          <p class="text-xs text-rose-300 uppercase font-mono">✕ Barred</p>
+          <p id="kpiBarredCount" class="font-display text-2xl sm:text-3xl font-bold text-rose-400 mt-1">0</p>
         </div>
       </div>
 
       <!-- Filter Bar for HOD Table -->
-      <div class="flex flex-wrap items-center justify-between gap-3 bg-slate-900/70 p-3.5 rounded-xl border border-slate-800 no-print">
-        <div class="flex items-center gap-3 flex-wrap">
-          <label class="text-xs text-slate-400 font-medium">Course:</label>
-          <select id="hodCourseSelect" onchange="loadHodEligibility()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-base sm:text-xs text-white focus:outline-none min-h-[44px]">
-            <option value="">All courses</option>
-          </select>
+      <div class="flex flex-col sm:flex-row sm:flex-wrap sm:items-center justify-between gap-3 bg-slate-900/70 p-3.5 rounded-xl border border-slate-800 no-print min-w-0">
+        <div class="grid grid-cols-1 sm:flex sm:items-center gap-2.5 sm:gap-3 sm:flex-wrap w-full sm:w-auto min-w-0">
+          <div class="flex items-center gap-2 min-w-0 w-full sm:w-auto">
+            <label class="text-xs text-slate-400 font-medium shrink-0">Course:</label>
+            <select id="hodCourseSelect" onchange="loadHodEligibility()" class="w-full sm:w-64 max-w-full min-w-0 truncate bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-base sm:text-xs text-white focus:outline-none min-h-[44px]">
+              <option value="">All courses</option>
+            </select>
+          </div>
 
-          <label class="text-xs text-slate-400 font-medium ml-2">Status:</label>
-          <select id="hodStatusFilter" onchange="renderHodCourses()" class="bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-base sm:text-xs text-white focus:outline-none min-h-[44px]">
-            <option value="ALL">All students</option>
-            <option value="BARRED">Barred (&lt;70%)</option>
-            <option value="ELIGIBLE">Eligible (≥70%)</option>
-          </select>
+          <div class="flex items-center gap-2 min-w-0 w-full sm:w-auto">
+            <label class="text-xs text-slate-400 font-medium shrink-0">Status:</label>
+            <select id="hodStatusFilter" onchange="renderHodCourses()" class="w-full sm:w-auto max-w-full min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-base sm:text-xs text-white focus:outline-none min-h-[44px]">
+              <option value="ALL">All</option>
+              <option value="BARRED">✕ Barred (&lt;70%)</option>
+              <option value="ELIGIBLE">✓ Eligible (≥70%)</option>
+            </select>
+          </div>
         </div>
-        <div class="text-xs font-mono text-emerald-400" id="dbEngineBadge">
+        <div class="text-xs font-mono text-emerald-400 truncate" id="dbEngineBadge">
           Connecting...
         </div>
       </div>
@@ -349,7 +369,7 @@
     <!-- ======================================================================= -->
     <!-- TAB 2: COURSE LECTURER PORTAL (STRICT PER-COURSE ISOLATION & CO-TEACH)  -->
     <!-- ======================================================================= -->
-    <section id="panel-lecturer" class="hidden space-y-6">
+    <section id="panel-lecturer" class="hidden space-y-6 w-full max-w-full overflow-x-hidden">
       <!-- Course Workspace Top Banner -->
       <div class="glass rounded-2xl p-5 sm:p-6 border border-emerald-500/40 bg-emerald-950/10 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
         <div class="space-y-1">
@@ -394,13 +414,13 @@
               <select id="lecturerCourseSelect" disabled class="w-full bg-slate-950/90 border border-emerald-500/40 rounded-xl px-3 py-2 text-base sm:text-sm font-mono font-bold text-emerald-300 opacity-95 cursor-not-allowed min-h-[44px]"></select>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div class="col-span-1">
+              <div class="sm:col-span-1 min-w-0">
                 <label class="block text-xs text-slate-400 mb-1">Week</label>
                 <input type="number" id="sessionWeekInput" value="6" min="1" max="15" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-sm text-white font-mono min-h-[44px]" />
               </div>
-              <div class="col-span-2">
+              <div class="sm:col-span-2 min-w-0">
                 <label class="block text-xs text-teal-300 font-semibold mb-1">Lecturer</label>
-                <select id="sessionStarterInput" onchange="onDutyLecturerSwitch(this.value)" class="w-full bg-slate-950 border border-teal-500/40 rounded-xl px-3 py-2 text-base sm:text-sm text-white font-medium min-h-[44px]"></select>
+                <select id="sessionStarterInput" onchange="onDutyLecturerSwitch(this.value)" class="w-full max-w-full min-w-0 bg-slate-950 border border-teal-500/40 rounded-xl px-3 py-2 text-base sm:text-sm text-white font-medium min-h-[44px]"></select>
               </div>
             </div>
             <div>
@@ -409,15 +429,20 @@
             </div>
             <div class="p-3 rounded-xl bg-slate-950/90 border border-teal-500/30 space-y-1.5">
               <div class="flex items-center justify-between gap-2">
-                <label class="text-xs font-semibold text-teal-300">Classroom radius</label>
+                <div class="flex items-center gap-1">
+                  <label class="text-xs font-semibold text-teal-300">Classroom radius</label>
+                  <button type="button" onclick="toggleInfoTip('info-pin')" aria-label="Radius and PIN info" class="inline-flex items-center justify-center w-11 h-11 -my-2.5 rounded-full text-slate-400 hover:text-teal-300 transition min-h-[44px]">
+                    <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7.5"/><path stroke-linecap="round" d="M10 9v4.5M10 6.5h.01"/></svg>
+                  </button>
+                </div>
                 <select id="sessionGeofenceRadius" class="bg-slate-900 border border-slate-700 rounded-lg px-2 py-1 text-base sm:text-xs font-mono text-emerald-300 min-h-[44px]">
                   <option value="100">100m</option>
                   <option value="150" selected>150m</option>
                   <option value="250">250m</option>
                 </select>
               </div>
-              <p class="text-[11px] text-slate-400">
-                Generates a 4-digit PIN (2 min per PIN, up to 5 PINs in 10 min).
+              <p id="info-pin" class="hidden text-[11px] text-slate-400 pt-1 border-t border-slate-800/80">
+                Locks check-in to your classroom GPS radius and generates a 4-digit PIN (2 min per PIN, up to 5 PINs in 10 min).
               </p>
             </div>
             <button id="launchSessionBtn" onclick="createNewLectureSession()" class="w-full py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20 min-h-[44px]">
@@ -473,7 +498,7 @@
 
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
         <!-- Left 5 Cols: Classmate Enrollment -->
-        <div class="lg:col-span-5 glass rounded-2xl p-5 border border-emerald-500/30 space-y-4">
+        <div class="lg:col-span-5 min-w-0 glass rounded-2xl p-5 border border-emerald-500/30 space-y-4">
           <div class="flex items-center justify-between gap-2">
             <h3 id="enrollCardTitle" class="font-display text-lg font-bold text-white">Enroll Classmate</h3>
             <span id="neuralModelStatusBadge" class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-teal-500/15 text-teal-300 border border-teal-500/30">
@@ -523,7 +548,7 @@
 
           <div class="space-y-3">
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <div>
+              <div class="min-w-0">
                 <label class="block text-xs text-emerald-400 font-semibold mb-1">Level</label>
                 <select id="enrollLevel" disabled class="w-full bg-slate-950/90 border border-emerald-500/40 rounded-xl px-3 py-2 text-base sm:text-xs text-emerald-300 font-mono font-bold cursor-not-allowed min-h-[44px]">
                   <option value="300">300 Level</option>
@@ -531,7 +556,7 @@
                   <option value="500">500 Level</option>
                 </select>
               </div>
-              <div class="col-span-2">
+              <div class="sm:col-span-2 min-w-0">
                 <label class="block text-xs text-slate-400 mb-1">Matric number</label>
                 <input type="text" id="enrollMatric" placeholder="e.g. ENG/123/4567" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white uppercase min-h-[44px]" />
               </div>
@@ -570,8 +595,8 @@
         </div>
 
         <!-- Right 7 Cols: Isolated Level Enrolled Classmates Master KYC Registry -->
-        <div class="lg:col-span-7 space-y-4">
-          <div id="courseRepLevelStudentsContainer" class="space-y-4"></div>
+        <div class="lg:col-span-7 min-w-0 space-y-4">
+          <div id="courseRepLevelStudentsContainer" class="space-y-4 min-w-0"></div>
         </div>
       </div>
     </section>
@@ -579,44 +604,50 @@
     <!-- ======================================================================= -->
     <!-- TAB 4: STUDENT OWN-PHONE LIVE FACE KYC VERIFICATION & 70% TRACKER       -->
     <!-- ======================================================================= -->
-    <section id="panel-student" class="hidden space-y-6">
-      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+    <section id="panel-student" class="hidden space-y-6 w-full max-w-full overflow-x-hidden">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 w-full">
         <!-- Left 7 Cols: Student 70% Status -->
-        <div class="lg:col-span-7 glass rounded-2xl p-5 border border-slate-800 space-y-4">
+        <div class="lg:col-span-7 min-w-0 glass rounded-2xl p-4 sm:p-5 border border-slate-800 space-y-4 overflow-hidden">
           <div class="flex items-center justify-between flex-wrap gap-2">
-            <h3 class="font-display text-lg font-bold text-white">My Attendance &amp; 70% Eligibility</h3>
+            <h3 class="font-display text-lg font-bold text-white">My Attendance</h3>
             <span id="studentSemBadge" class="px-2.5 py-0.5 rounded-full text-xs font-mono bg-teal-500/20 text-teal-300 border border-teal-500/30">First Semester</span>
           </div>
 
-          <div class="flex flex-wrap gap-2">
-            <input type="text" id="studentLookupInput" value="ENG/123/4567" readonly class="flex-1 bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2 text-base sm:text-sm font-mono text-emerald-300 uppercase min-h-[44px]" />
-            <button onclick="lockCurrentPortal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition min-h-[44px]">
+          <div class="flex flex-wrap gap-2 min-w-0">
+            <input type="text" id="studentLookupInput" value="ENG/123/4567" readonly class="flex-1 min-w-0 bg-slate-950/70 border border-slate-800 rounded-xl px-3.5 py-2 text-base sm:text-sm font-mono text-emerald-300 uppercase min-h-[44px]" />
+            <button onclick="lockCurrentPortal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs transition min-h-[44px] shrink-0">
               Switch Account
             </button>
           </div>
 
-          <div id="studentPersonalResult" class="space-y-3 pt-2"></div>
+          <div id="studentPersonalResult" class="space-y-3 pt-2 min-w-0"></div>
         </div>
 
         <!-- Right 5 Cols: Student Check-In -->
-        <div class="lg:col-span-5 glass rounded-2xl p-5 border border-emerald-500/40 space-y-4">
+        <div class="lg:col-span-5 min-w-0 glass rounded-2xl p-4 sm:p-5 border border-emerald-500/40 space-y-4 overflow-hidden">
           <div class="flex items-center justify-between">
             <h3 class="font-display text-lg font-bold text-white">Mark Attendance</h3>
+            <button type="button" onclick="toggleInfoTip('info-student')" aria-label="How to mark attendance" class="inline-flex items-center justify-center w-11 h-11 -my-2 rounded-full text-slate-400 hover:text-emerald-300 transition min-h-[44px]">
+              <svg class="w-4 h-4" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="10" cy="10" r="7.5"/><path stroke-linecap="round" d="M10 9v4.5M10 6.5h.01"/></svg>
+            </button>
+          </div>
+          <div id="info-student" class="hidden p-2.5 rounded-xl bg-slate-950/90 border border-emerald-500/30 text-xs text-slate-300">
+            Pick your live class, enter the 4-digit PIN from your lecturer, allow location access, and center your face in the oval. <span class="text-emerald-400 font-bold">✓</span> = ≥70% eligible, <span class="text-rose-400 font-bold">✕</span> = &lt;70% barred.
           </div>
 
-          <div class="space-y-3">
-            <div>
+          <div class="space-y-3 min-w-0">
+            <div class="min-w-0">
               <label class="block text-xs text-slate-400 mb-1">Live session</label>
-              <select id="studentSelfSessionSelect" class="w-full bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]"></select>
+              <select id="studentSelfSessionSelect" class="w-full max-w-full min-w-0 truncate bg-slate-950 border border-slate-700 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-white min-h-[44px]"></select>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 min-w-0">
+              <div class="min-w-0">
                 <label class="block text-xs text-slate-400 mb-1">Matric number</label>
-                <input type="text" id="studentSelfMatric" value="ENG/123/4567" readonly class="w-full bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-emerald-400 uppercase min-h-[44px]" />
+                <input type="text" id="studentSelfMatric" value="ENG/123/4567" readonly class="w-full min-w-0 bg-slate-950/70 border border-slate-800 rounded-xl px-3 py-2 text-base sm:text-xs font-mono text-emerald-400 uppercase min-h-[44px]" />
               </div>
-              <div>
+              <div class="min-w-0">
                 <label class="block text-xs text-amber-300 font-semibold mb-1">4-digit class PIN *</label>
-                <input type="text" id="studentClassroomPinInput" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 4829" class="w-full bg-slate-950 border border-amber-500/50 focus:border-emerald-400 rounded-xl px-3 py-2 text-base sm:text-sm font-mono font-bold tracking-[0.25em] text-amber-300 text-center min-h-[44px]" />
+                <input type="text" id="studentClassroomPinInput" maxlength="4" inputmode="numeric" pattern="[0-9]*" placeholder="e.g. 4829" class="w-full min-w-0 bg-slate-950 border border-amber-500/50 focus:border-emerald-400 rounded-xl px-3 py-2 text-base sm:text-sm font-mono font-bold tracking-[0.25em] text-amber-300 text-center min-h-[44px]" />
               </div>
             </div>
             <div id="studentGeofenceStatusBar" class="px-3 py-1.5 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between text-[11px] font-mono">
@@ -656,10 +687,10 @@
             </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-              <button type="button" onclick="startStudentCamera()" class="col-span-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 transition min-h-[44px]">
+              <button type="button" onclick="startStudentCamera()" class="sm:col-span-1 py-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold text-xs border border-slate-700 transition min-h-[44px]">
                 Camera On
               </button>
-              <button type="button" onclick="studentPasskeyCheckIn()" id="studentLiveScanBtn" class="col-span-2 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 min-h-[44px]">
+              <button type="button" onclick="studentPasskeyCheckIn()" id="studentLiveScanBtn" class="sm:col-span-2 py-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-bold text-xs sm:text-sm transition flex items-center justify-center gap-1.5 shadow-lg shadow-emerald-500/20 min-h-[44px]">
                 Verify Face &amp; Sign In
               </button>
             </div>
@@ -1463,38 +1494,36 @@
         });
 
         const rowsHtml = filteredStudents.map((st, idx) => {
-          const badgeClass = st.exam_eligible
-            ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-            : 'bg-rose-500/20 text-rose-300 border-rose-500/40 font-bold';
+          const statusIcon = st.exam_eligible
+            ? '<span title="Eligible (≥70%)" aria-label="Eligible" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-xs">✓</span>'
+            : '<span title="Barred (<70%)" aria-label="Barred" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold text-xs">✕</span>';
           const barColor = st.attendance_pct >= 75 ? 'bg-emerald-500' : (st.attendance_pct >= 70 ? 'bg-amber-400' : 'bg-rose-500');
           const instEmail = st.email || '-';
 
           return `
             <tr class="border-b border-slate-800/60 hover:bg-slate-900/50 transition">
-              <td class="py-3 px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
-              <td class="py-3 px-4 font-mono text-xs font-semibold text-white">${st.matric_no}</td>
-              <td class="py-3 px-4 text-sm text-slate-200">${st.full_name}</td>
-              <td class="py-3 px-4 font-mono text-xs text-slate-400">
+              <td class="py-3 px-3 sm:px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
+              <td class="py-3 px-3 sm:px-4 font-mono text-xs font-semibold text-white whitespace-nowrap">${st.matric_no}</td>
+              <td class="py-3 px-3 sm:px-4 text-sm text-slate-200 whitespace-nowrap">${st.full_name}</td>
+              <td class="py-3 px-3 sm:px-4 font-mono text-xs text-slate-400">
                 <a href="mailto:${instEmail}?subject=Attendance%20Notice%20(${encodeURIComponent(course.course_code)})" class="hover:text-emerald-400 underline decoration-slate-700 min-h-[44px]" title="Email student">${instEmail}</a>
               </td>
-              <td class="py-3 px-4 text-xs">
+              <td class="py-3 px-3 sm:px-4 text-xs">
                 ${st.biometric_enrolled
-                  ? '<span class="text-emerald-400 font-mono">Enrolled</span>'
-                  : '<span class="text-amber-400 font-mono">Pending</span>'}
+                  ? '<span class="text-emerald-400 font-mono" title="Face enrolled">✓</span>'
+                  : '<span class="text-amber-400 font-mono" title="Pending">…</span>'}
               </td>
-              <td class="py-3 px-4 font-mono text-xs text-slate-300">${st.attended_classes} / ${st.total_classes}</td>
-              <td class="py-3 px-4 w-44">
+              <td class="py-3 px-3 sm:px-4 font-mono text-xs text-slate-300 whitespace-nowrap">${st.attended_classes}/${st.total_classes}</td>
+              <td class="py-3 px-3 sm:px-4 w-32 sm:w-40">
                 <div class="flex items-center gap-2">
-                  <div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
+                  <div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden min-w-[40px]">
                     <div class="h-full ${barColor}" style="width: ${Math.min(100, st.attendance_pct)}%"></div>
                   </div>
                   <span class="font-mono text-xs font-bold ${st.exam_eligible ? 'text-emerald-400' : 'text-rose-400'}">${st.attendance_pct}%</span>
                 </div>
               </td>
-              <td class="py-3 px-4">
-                <span class="px-2.5 py-1 rounded-full text-[11px] font-mono border ${badgeClass}">
-                  ${st.status_badge}
-                </span>
+              <td class="py-3 px-3 sm:px-4 text-center">
+                ${statusIcon}
               </td>
             </tr>
           `;
@@ -1504,40 +1533,40 @@
         const safeTitle = course.course_title.replace(/'/g, "\\'");
         const safeLecturer = course.lecturer_name.replace(/'/g, "\\'");
         const semBadge = course.semester === 2
-          ? '<span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-mono text-xs">2nd Semester</span>'
-          : '<span class="px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30 font-mono text-xs">1st Semester</span>';
+          ? '<span class="px-2 py-0.5 rounded bg-purple-500/20 text-purple-300 border border-purple-500/30 font-mono text-xs">2nd Sem</span>'
+          : '<span class="px-2 py-0.5 rounded bg-teal-500/20 text-teal-300 border border-teal-500/30 font-mono text-xs">1st Sem</span>';
 
         const breakdownPills = (course.lecturer_breakdown || []).map(lb => {
-          const wkStr = lb.weeks && lb.weeks.length ? ` (Wk ${lb.weeks.join(', Wk ')})` : '';
-          return `<span class="px-2.5 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700 text-[11px] font-mono text-teal-300">${lb.lecturer_name}: <b>${lb.sessions_taught}</b>${wkStr}</span>`;
+          const wkStr = lb.weeks && lb.weeks.length ? ` (Wk ${lb.weeks.join(', ')})` : '';
+          return `<span class="px-2 py-0.5 rounded-lg bg-slate-800/90 border border-slate-700 text-[11px] font-mono text-teal-300">${lb.lecturer_name}: <b>${lb.sessions_taught}</b>${wkStr}</span>`;
         }).join('');
 
         return `
-          <div class="glass rounded-2xl border border-slate-800 overflow-hidden">
-            <div class="p-4 sm:p-5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
-              <div>
+          <div class="glass rounded-2xl border border-slate-800 overflow-hidden min-w-0">
+            <div class="p-4 sm:p-5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3 min-w-0">
+              <div class="min-w-0">
                 <div class="flex items-center gap-2 flex-wrap">
                   <span class="px-2.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 font-mono text-xs font-bold">${course.course_code}</span>
                   <span class="px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-xs">${course.level}L</span>
                   ${semBadge}
-                  <h3 class="font-display font-bold text-base sm:text-lg text-white">${course.course_title}</h3>
-                  <button onclick="openEditCourseModal(${course.course_id}, '${safeCode}', ${course.level}, ${course.semester || 1}, '${safeTitle}', '${safeLecturer}')" class="no-print ml-1 px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-medium transition flex items-center gap-1 min-h-[44px]">
+                  <h3 class="font-display font-bold text-base sm:text-lg text-white break-words">${course.course_title}</h3>
+                  <button onclick="openEditCourseModal(${course.course_id}, '${safeCode}', ${course.level}, ${course.semester || 1}, '${safeTitle}', '${safeLecturer}')" class="no-print px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-700 text-xs font-medium transition flex items-center gap-1 min-h-[44px]">
                     Edit
                   </button>
                 </div>
-                <p class="text-xs text-slate-400 mt-1">
-                  Lecturer(s): <b class="text-slate-200">${course.lecturer_name}</b> • Classes held: <b class="text-white font-mono">${course.total_sessions_held}</b>
+                <p class="text-xs text-slate-400 mt-1 break-words">
+                  ${course.lecturer_name} • Classes: <b class="text-white font-mono">${course.total_sessions_held}</b>
                 </p>
-                <div class="flex items-center gap-1.5 flex-wrap mt-2">
+                <div class="flex items-center gap-1.5 flex-wrap mt-1.5">
                   ${breakdownPills}
                 </div>
               </div>
-              <div class="flex items-center gap-3 text-xs font-mono">
-                <span class="px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
-                  Eligible: <b>${course.eligible_count}</b>
+              <div class="flex items-center gap-2 text-xs font-mono shrink-0">
+                <span title="Eligible (≥70%)" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">
+                  ✓ <b>${course.eligible_count}</b>
                 </span>
-                <span class="px-3 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300">
-                  Barred: <b>${course.barred_count}</b>
+                <span title="Barred (<70%)" class="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300">
+                  ✕ <b>${course.barred_count}</b>
                 </span>
               </div>
             </div>
@@ -1640,34 +1669,34 @@
         const tableBox = document.getElementById('lecturerCourseAttendanceContainer');
         if (cRep) {
           const rowsHtml = cRep.students.map((st, idx) => {
-            const badgeClass = st.exam_eligible
-              ? 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30'
-              : 'bg-rose-500/20 text-rose-300 border-rose-500/40 font-bold';
+            const statusIcon = st.exam_eligible
+              ? '<span title="Eligible (≥70%)" aria-label="Eligible" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 font-bold text-xs">✓</span>'
+              : '<span title="Barred (<70%)" aria-label="Barred" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold text-xs">✕</span>';
             const barColor = st.attendance_pct >= 75 ? 'bg-emerald-500' : (st.attendance_pct >= 70 ? 'bg-amber-400' : 'bg-rose-500');
             return `
               <tr class="border-b border-slate-800/60 hover:bg-slate-900/50 transition">
-                <td class="py-2.5 px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
-                <td class="py-2.5 px-4 font-mono text-xs font-semibold text-white">${st.matric_no}</td>
-                <td class="py-2.5 px-4 text-sm text-slate-200">${st.full_name}</td>
-                <td class="py-2.5 px-4 font-mono text-xs text-slate-400">${st.email || '-'}</td>
-                <td class="py-2.5 px-4 font-mono text-xs text-slate-300">${st.attended_classes} / ${st.total_classes}</td>
-                <td class="py-2.5 px-4 w-44">
+                <td class="py-2.5 px-3 sm:px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
+                <td class="py-2.5 px-3 sm:px-4 font-mono text-xs font-semibold text-white whitespace-nowrap">${st.matric_no}</td>
+                <td class="py-2.5 px-3 sm:px-4 text-sm text-slate-200 whitespace-nowrap">${st.full_name}</td>
+                <td class="py-2.5 px-3 sm:px-4 font-mono text-xs text-slate-400">${st.email || '-'}</td>
+                <td class="py-2.5 px-3 sm:px-4 font-mono text-xs text-slate-300 whitespace-nowrap">${st.attended_classes}/${st.total_classes}</td>
+                <td class="py-2.5 px-3 sm:px-4 w-32 sm:w-40">
                   <div class="flex items-center gap-2">
-                    <div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden">
+                    <div class="flex-1 h-2 rounded-full bg-slate-800 overflow-hidden min-w-[40px]">
                       <div class="h-full ${barColor}" style="width: ${Math.min(100, st.attendance_pct)}%"></div>
                     </div>
                     <span class="font-mono text-xs font-bold ${st.exam_eligible ? 'text-emerald-400' : 'text-rose-400'}">${st.attendance_pct}%</span>
                   </div>
                 </td>
-                <td class="py-2.5 px-4">
-                  <span class="px-2.5 py-1 rounded-full text-[11px] font-mono border ${badgeClass}">${st.status_badge}</span>
+                <td class="py-2.5 px-3 sm:px-4 text-center">
+                  ${statusIcon}
                 </td>
               </tr>
             `;
           }).join('');
 
           tableBox.innerHTML = `
-            <div class="glass rounded-2xl border border-slate-800 overflow-hidden">
+            <div class="glass rounded-2xl border border-slate-800 overflow-hidden min-w-0">
               <div class="p-4 sm:p-5 bg-slate-900/90 border-b border-slate-800 flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <h3 class="font-display font-bold text-base sm:text-lg text-white">
@@ -1675,8 +1704,8 @@
                   </h3>
                 </div>
                 <div class="flex items-center gap-2 text-xs font-mono">
-                  <span class="px-3 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">Eligible: <b>${cRep.eligible_count}</b></span>
-                  <span class="px-3 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300">Barred: <b>${cRep.barred_count}</b></span>
+                  <span title="Eligible (≥70%)" class="px-2.5 py-1 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-emerald-300">✓ <b>${cRep.eligible_count}</b></span>
+                  <span title="Barred (<70%)" class="px-2.5 py-1 rounded-lg bg-rose-500/10 border border-rose-500/30 text-rose-300">✕ <b>${cRep.barred_count}</b></span>
                 </div>
               </div>
               <div class="overflow-x-auto">
@@ -2524,21 +2553,21 @@
       const st = data.student;
       const coursesHtml = data.courses.map(c => {
         const badge = c.exam_eligible
-          ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">ELIGIBLE (≥70%)</span>`
-          : `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-mono bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold">BARRED (<70%)</span>`;
+          ? `<span title="Eligible (≥70%)" aria-label="Eligible" class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/40">✓</span>`
+          : `<span title="Barred (<70%)" aria-label="Barred" class="inline-flex items-center justify-center w-6 h-6 rounded-full text-xs font-bold bg-rose-500/20 text-rose-300 border border-rose-500/40">✕</span>`;
         const semTag = c.semester === 2 ? '2nd Sem' : '1st Sem';
         return `
-          <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-3">
-            <div>
-              <div class="flex items-center gap-2">
-                <span class="font-mono text-xs font-bold text-emerald-400">${c.course_code}</span>
-                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[10px]">${semTag}</span>
-                <span class="text-sm font-semibold text-white">${c.course_title}</span>
+          <div class="p-3.5 rounded-xl bg-slate-950/90 border border-slate-800 flex items-center justify-between gap-2.5 min-w-0">
+            <div class="min-w-0 flex-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-mono text-xs font-bold text-emerald-400 shrink-0">${c.course_code}</span>
+                <span class="px-1.5 py-0.5 rounded bg-slate-800 text-slate-300 font-mono text-[10px] shrink-0">${semTag}</span>
+                <span class="text-sm font-semibold text-white break-words">${c.course_title}</span>
               </div>
-              <p class="text-xs text-slate-400 mt-0.5">Lecturer: ${c.lecturer_name} • Attended: <b class="text-white font-mono">${c.attended} / ${c.total_sessions}</b> lectures</p>
+              <p class="text-xs text-slate-400 mt-0.5 break-words">${c.lecturer_name} • <b class="text-white font-mono">${c.attended}/${c.total_sessions}</b></p>
             </div>
-            <div class="text-right">
-              <div class="font-display text-lg font-bold ${c.exam_eligible ? 'text-emerald-400' : 'text-rose-400'}">${c.percentage}%</div>
+            <div class="flex items-center gap-2 shrink-0">
+              <span class="font-display text-base sm:text-lg font-bold ${c.exam_eligible ? 'text-emerald-400' : 'text-rose-400'}">${c.percentage}%</span>
               ${badge}
             </div>
           </div>
@@ -2546,24 +2575,24 @@
       }).join('');
 
       const enrolledFaceHtml = st.face_photo_b64
-        ? `<img src="${st.face_photo_b64}" class="w-12 h-12 rounded-xl object-cover border-2 border-emerald-500/60" alt="Enrolled Face" />`
-        : `<div class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-mono text-slate-400">ID</div>`;
+        ? `<img src="${st.face_photo_b64}" class="w-12 h-12 rounded-xl object-cover border-2 border-emerald-500/60 shrink-0" alt="Enrolled Face" />`
+        : `<div class="w-12 h-12 rounded-xl bg-slate-800 border border-slate-700 flex items-center justify-center text-xs font-mono text-slate-400 shrink-0">ID</div>`;
 
       box.innerHTML = `
-        <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-700 flex items-center justify-between flex-wrap gap-3">
-          <div class="flex items-center gap-3">
+        <div class="p-4 rounded-xl bg-slate-900/90 border border-slate-700 flex items-center justify-between flex-wrap gap-3 min-w-0">
+          <div class="flex items-center gap-3 min-w-0">
             ${enrolledFaceHtml}
-            <div>
+            <div class="min-w-0">
               <p class="text-xs font-mono text-emerald-400">${st.matric_no} • ${st.level} Level</p>
-              <h4 class="font-display text-lg font-bold text-white">${st.full_name}</h4>
-              <p class="text-xs text-slate-400">${st.department_name} (${st.department_code}) • <span class="font-mono text-slate-300">${st.email || ''}</span></p>
+              <h4 class="font-display text-lg font-bold text-white break-words">${st.full_name}</h4>
+              <p class="text-xs text-slate-400 break-all">${st.department_name} (${st.department_code}) • <span class="font-mono text-slate-300">${st.email || ''}</span></p>
             </div>
           </div>
           <div class="text-right text-xs font-mono">
             <div class="${st.is_neural_128d ? 'text-emerald-400' : 'text-amber-400'}">${st.is_neural_128d ? 'Face registered' : 'Face pending'}</div>
           </div>
         </div>
-        <div class="space-y-2.5">${coursesHtml || '<div class="p-4 text-center text-xs text-slate-500">No courses for this semester.</div>'}</div>
+        <div class="space-y-2.5 min-w-0">${coursesHtml || '<div class="p-4 text-center text-xs text-slate-500">No courses for this semester.</div>'}</div>
       `;
     }
 
@@ -2703,6 +2732,10 @@
     // =========================================================================
     function openModal(id) { document.getElementById(id).classList.remove('hidden'); }
     function closeModal(id) { document.getElementById(id).classList.add('hidden'); }
+    function toggleInfoTip(id) {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('hidden');
+    }
 
     function openEditHodProfileModal() {
       if (!state.hodReport) return;
