@@ -14,7 +14,7 @@ from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Dict, Any
 
 import jwt
-from fastapi import FastAPI, APIRouter, HTTPException, Depends, Query, Header
+from fastapi import FastAPI, APIRouter, HTTPException, Depends, Query, Header, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import HTMLResponse, FileResponse
 from pydantic import BaseModel, Field
@@ -208,6 +208,24 @@ def verify_access_token(authorization: Optional[str] = Header(None)) -> Dict[str
             status_code=401,
             detail="Your session expired. Sign in again."
         )
+
+
+def verify_optional_access_token(authorization: Optional[str] = Header(None)) -> Optional[Dict[str, Any]]:
+    if not authorization or not authorization.startswith("Bearer "):
+        return None
+    token = authorization.split(" ", 1)[1].strip()
+    try:
+        return jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
+    except Exception:
+        return None
+
+
+def mask_email(email: Optional[str]) -> str:
+    if not email or "@" not in email:
+        return "-"
+    local, domain = email.split("@", 1)
+    prefix = local[:2] if len(local) > 2 else (local[:1] if local else "*")
+    return f"{prefix}***@{domain}"
 
 
 def compute_cosine_similarity(vec_a: List[float], vec_b: List[float]) -> float:
@@ -557,10 +575,20 @@ app = FastAPI(
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+
+@app.middleware("http")
+async def add_security_headers(request: Request, call_next):
+    response = await call_next(request)
+    response.headers["X-Content-Type-Options"] = "nosniff"
+    response.headers["X-Frame-Options"] = "DENY"
+    response.headers["Referrer-Policy"] = "strict-origin-when-cross-origin"
+    response.headers["Permissions-Policy"] = "camera=(self), geolocation=(self)"
+    return response
 
 
 class AuthLoginRequest(BaseModel):
@@ -1223,6 +1251,7 @@ def list_students(
     department_id: Optional[int] = Query(None),
     level: Optional[int] = Query(None),
     include_templates: bool = Query(False),
+    claims: Optional[Dict[str, Any]] = Depends(verify_optional_access_token),
     db: Session = Depends(get_db),
 ):
     q = db.query(Student)
@@ -1231,6 +1260,9 @@ def list_students(
     if level:
         q = q.filter(Student.level == level)
     students = q.order_by(Student.matric_no).all()
+    role = claims.get("role") if claims else None
+    is_hod = role == "hod"
+    is_staff_or_rep = role in ("hod", "lecturer", "courserep")
     result = []
     for s in students:
         parsed_vec = json.loads(s.face_descriptor_json) if s.face_descriptor_json else None
@@ -1241,17 +1273,14 @@ def list_students(
             "level": s.level,
             "matric_no": s.matric_no,
             "full_name": s.full_name,
-            "email": s.email,
+            "email": s.email if is_hod else mask_email(s.email),
             "has_face_biometric": bool(s.face_descriptor_json),
             "is_neural_128d": is_neural_128d,
-            "face_photo_b64": s.face_photo_b64,
+            "face_photo_b64": s.face_photo_b64 if is_staff_or_rep else None,
             "has_passkey": bool(s.webauthn_credential_id),
             "biometric_enrolled_at": s.biometric_enrolled_at.isoformat() if s.biometric_enrolled_at else None,
             "enrolled_by_rep": s.enrolled_by_rep,
         }
-        if include_templates:
-            item["face_descriptor"] = parsed_vec
-            item["webauthn_credential_id"] = s.webauthn_credential_id
         result.append(item)
     return result
 
@@ -1865,6 +1894,7 @@ def hod_exam_eligibility_report(
     level: Optional[int] = Query(None),
     semester: Optional[int] = Query(None),
     course_id: Optional[int] = Query(None),
+    claims: Optional[Dict[str, Any]] = Depends(verify_optional_access_token),
     db: Session = Depends(get_db),
 ):
     dept = db.query(Department).filter(Department.id == department_id).first()
@@ -1941,21 +1971,23 @@ def hod_exam_eligibility_report(
                 classes_needed = max(0, target - attended)
 
             st_vec = json.loads(st.face_descriptor_json) if st.face_descriptor_json else None
-            student_rows.append({
-                "student_id": st.id,
-                "matric_no": st.matric_no,
-                "full_name": st.full_name,
-                "email": st.email,
-                "biometric_enrolled": bool(st.face_descriptor_json),
-                "is_neural_128d": bool(st_vec and len(st_vec) == 128),
-                "face_photo_b64": st.face_photo_b64,
-                "attended_classes": attended,
-                "total_classes": total_sessions,
-                "attendance_pct": pct,
-                "exam_eligible": is_eligible,
-                "status_badge": "ELIGIBLE (≥70%)" if is_eligible else "BARRED (<70%)",
-                "shortfall_classes": classes_needed,
-            })
+            caller_role = claims.get("role") if claims else None
+            if caller_role in ("hod", "lecturer"):
+                student_rows.append({
+                    "student_id": st.id,
+                    "matric_no": st.matric_no,
+                    "full_name": st.full_name,
+                    "email": st.email if caller_role == "hod" else mask_email(st.email),
+                    "biometric_enrolled": bool(st.face_descriptor_json),
+                    "is_neural_128d": bool(st_vec and len(st_vec) == 128),
+                    "face_photo_b64": st.face_photo_b64,
+                    "attended_classes": attended,
+                    "total_classes": total_sessions,
+                    "attendance_pct": pct,
+                    "exam_eligible": is_eligible,
+                    "status_badge": "ELIGIBLE (≥70%)" if is_eligible else "BARRED (<70%)",
+                    "shortfall_classes": classes_needed,
+                })
 
         course_reports.append({
             "course_id": c.id,
@@ -1998,9 +2030,13 @@ def hod_exam_eligibility_report(
 def student_personal_status(
     matric_no: str = Query(...),
     semester: Optional[int] = Query(None),
+    claims: Dict[str, Any] = Depends(verify_access_token),
     db: Session = Depends(get_db),
 ):
     matric = matric_no.strip().upper()
+    caller_role = claims.get("role")
+    if caller_role == "student" and (claims.get("matric_no") or "").strip().upper() != matric:
+        raise HTTPException(status_code=403, detail="You can only view your own attendance record.")
     st = db.query(Student).filter(Student.matric_no == matric).first()
     if not st:
         raise HTTPException(status_code=404, detail=f"Matric number {matric} not found.")
@@ -2040,7 +2076,7 @@ def student_personal_status(
             "id": st.id,
             "matric_no": st.matric_no,
             "full_name": st.full_name,
-            "email": st.email,
+            "email": st.email if caller_role in ("hod", "student") else mask_email(st.email),
             "level": st.level,
             "department_name": dept.name if dept else "Engineering",
             "department_code": dept.code if dept else "ENG",

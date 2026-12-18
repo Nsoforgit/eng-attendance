@@ -12,6 +12,12 @@
   <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api/dist/face-api.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
   <script>
+    (function() {
+      const savedTheme = localStorage.getItem('eng_theme_mode') || 'dark';
+      document.documentElement.classList.toggle('dark', savedTheme === 'dark');
+    })();
+  </script>
+  <script>
     tailwind.config = {
       darkMode: 'class',
       future: {
@@ -37,19 +43,97 @@
     html {
       -webkit-tap-highlight-color: transparent;
       -webkit-text-size-adjust: 100%;
-      overflow-x: hidden;
-      max-width: 100%;
+      overflow-x: clip;
+      touch-action: pan-x pan-y;
     }
     body {
       background-color: #090d16;
       color: #f3f4f6;
       min-height: 100dvh;
-      overscroll-behavior-y: none;
-      overflow-x: hidden;
+      overflow-x: clip;
       width: 100%;
-      max-width: 100vw;
-      position: relative;
-      touch-action: pan-y;
+      touch-action: pan-x pan-y;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+    html:not(.dark) body {
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    html:not(.dark) .glass {
+      background: rgba(255, 255, 255, 0.92);
+      border-color: rgba(15, 23, 42, 0.1);
+      box-shadow: 0 4px 20px rgba(15, 23, 42, 0.05);
+    }
+    html:not(.dark) header.glass {
+      background: rgba(255, 255, 255, 0.94);
+      border-bottom-color: #e2e8f0;
+    }
+    html:not(.dark) nav.fixed {
+      background: rgba(255, 255, 255, 0.96) !important;
+      border-top-color: #e2e8f0 !important;
+    }
+    html:not(.dark) .bg-slate-950,
+    html:not(.dark) .bg-slate-950\/95,
+    html:not(.dark) .bg-slate-950\/90,
+    html:not(.dark) .bg-slate-950\/60,
+    html:not(.dark) .bg-slate-950\/50 {
+      background-color: #f1f5f9 !important;
+    }
+    html:not(.dark) .bg-slate-900,
+    html:not(.dark) .bg-slate-900\/90,
+    html:not(.dark) .bg-slate-900\/80,
+    html:not(.dark) .bg-slate-900\/70,
+    html:not(.dark) .bg-slate-900\/50 {
+      background-color: #ffffff !important;
+    }
+    html:not(.dark) .bg-slate-800 {
+      background-color: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+    html:not(.dark) .border-slate-800,
+    html:not(.dark) .border-slate-800\/80,
+    html:not(.dark) .border-slate-800\/60,
+    html:not(.dark) .border-slate-700,
+    html:not(.dark) .border-slate-700\/80 {
+      border-color: #cbd5e1 !important;
+    }
+    html:not(.dark) .text-white {
+      color: #0f172a !important;
+    }
+    html:not(.dark) .text-slate-200 {
+      color: #1e293b !important;
+    }
+    html:not(.dark) .text-slate-300 {
+      color: #334155 !important;
+    }
+    html:not(.dark) .text-slate-400 {
+      color: #475569 !important;
+    }
+    html:not(.dark) .text-slate-500 {
+      color: #64748b !important;
+    }
+    html:not(.dark) .text-emerald-300,
+    html:not(.dark) .text-emerald-400 {
+      color: #047857 !important;
+    }
+    html:not(.dark) .text-teal-300,
+    html:not(.dark) .text-teal-400 {
+      color: #0f766e !important;
+    }
+    html:not(.dark) .text-rose-300,
+    html:not(.dark) .text-rose-400 {
+      color: #be123c !important;
+    }
+    html:not(.dark) .text-amber-300,
+    html:not(.dark) .text-amber-400 {
+      color: #b45309 !important;
+    }
+    html:not(.dark) input,
+    html:not(.dark) select,
+    html:not(.dark) textarea {
+      background-color: #ffffff !important;
+      color: #0f172a !important;
+      border-color: #cbd5e1 !important;
     }
     .overflow-x-auto {
       touch-action: pan-x pan-y;
@@ -114,8 +198,11 @@
           </div>
         </div>
 
-        <!-- Mobile-Only Compact Auth Lock Button in Top Corner -->
+        <!-- Mobile-Only Compact Auth Lock & Theme Toggle in Top Corner -->
         <div class="flex sm:hidden items-center gap-1.5">
+          <button type="button" onclick="toggleThemeMode()" id="themeToggleBtnMobile" aria-label="Toggle Light or Dark Mode" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-slate-900/90 border-slate-700 text-slate-200 min-h-[44px]">
+            Light
+          </button>
           <button onclick="toggleSimulatedOffline()" id="networkBadgeBtnMobile" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 min-h-[44px]">
             Online
           </button>
@@ -147,7 +234,11 @@
           <button onclick="setGlobalLevel(0)" id="lvlBtn-0" class="px-2 py-1.5 rounded-lg transition text-slate-300 hover:text-white min-h-[44px]">ALL</button>
         </div>
 
-        <!-- Online/Offline Toggle & Pending Sync Queue -->
+        <!-- Theme Toggle, Online/Offline Toggle & Pending Sync Queue -->
+        <button type="button" onclick="toggleThemeMode()" id="themeToggleBtn" aria-label="Toggle Light or Dark Mode" class="hidden sm:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer bg-slate-900/90 border-slate-700 text-slate-200 hover:border-emerald-500/50 min-h-[44px]">
+          <span id="themeToggleText">Light Mode</span>
+        </button>
+
         <button onclick="toggleSimulatedOffline()" id="networkBadgeBtn" title="Click to test Lecture Hall Offline Mode" class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-medium border transition cursor-pointer bg-emerald-500/10 border-emerald-500/30 text-emerald-300 min-h-[44px]">
           <span id="networkDot" class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span>
           <span id="networkStatusText">Online</span>
@@ -355,8 +446,13 @@
             </select>
           </div>
         </div>
-        <div class="text-xs font-mono text-emerald-400 truncate" id="dbEngineBadge">
-          Connecting...
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <button type="button" onclick="toggleHodEmailVisibility()" id="hodEmailToggleBtn" class="px-3 py-1.5 rounded-lg bg-slate-950 border border-slate-700 text-xs font-medium text-slate-300 hover:text-emerald-400 transition min-h-[44px]">
+            Show emails
+          </button>
+          <div class="text-xs font-mono text-emerald-400 truncate" id="dbEngineBadge">
+            Connecting...
+          </div>
         </div>
       </div>
 
@@ -930,10 +1026,52 @@
       hodReport: null,
       lecturerCourseReport: null,
       simulatedOffline: false,
+      hodShowEmails: false,
       offlineQueue: JSON.parse(localStorage.getItem('eng_offline_attendance_queue') || '[]'),
-      cachedTemplates: JSON.parse(localStorage.getItem('eng_cached_biometric_templates') || '{}'),
+      cachedTemplates: {},
       roleSessions: JSON.parse(sessionStorage.getItem('eng_role_sessions_v1') || '{}'),
     };
+    localStorage.removeItem('eng_cached_biometric_templates');
+
+    function escapeHtml(val) {
+      return String(val ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function maskEmailClient(email) {
+      if (!email || !String(email).includes('@')) return '-';
+      const [local, domain] = String(email).split('@', 2);
+      const prefix = local.length > 2 ? local.slice(0, 2) : (local.slice(0, 1) || '*');
+      return `${prefix}***@${domain}`;
+    }
+
+    function syncThemeToggleButtons() {
+      const isDark = document.documentElement.classList.contains('dark');
+      const mobileBtn = document.getElementById('themeToggleBtnMobile');
+      const desktopText = document.getElementById('themeToggleText');
+      const metaTheme = document.querySelector('meta[name="theme-color"]');
+      if (mobileBtn) mobileBtn.textContent = isDark ? 'Light' : 'Dark';
+      if (desktopText) desktopText.textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      if (metaTheme) metaTheme.setAttribute('content', isDark ? '#090d16' : '#f8fafc');
+    }
+
+    function toggleThemeMode() {
+      const nextDark = !document.documentElement.classList.contains('dark');
+      document.documentElement.classList.toggle('dark', nextDark);
+      localStorage.setItem('eng_theme_mode', nextDark ? 'dark' : 'light');
+      syncThemeToggleButtons();
+    }
+
+    function toggleHodEmailVisibility() {
+      state.hodShowEmails = !state.hodShowEmails;
+      const btn = document.getElementById('hodEmailToggleBtn');
+      if (btn) btn.textContent = state.hodShowEmails ? 'Hide emails' : 'Show emails';
+      renderHodCourses();
+    }
 
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.register('/sw.js').catch(() => {});
@@ -1362,7 +1500,7 @@
           fetch(`/api/courses?department_id=${state.selectedDeptId}${lvlParam}${semParam}`),
           fetch(`/api/courses?department_id=${state.selectedDeptId}`),
           fetch(`/api/course-reps?department_id=${state.selectedDeptId}`),
-          fetch(`/api/students?department_id=${state.selectedDeptId}&include_templates=true`),
+          fetch(`/api/students?department_id=${state.selectedDeptId}`, { headers: authHeaders(state.activeTab) }),
           fetch(`/api/sessions?department_id=${state.selectedDeptId}`, { headers: authHeaders(state.activeTab) })
         ]);
         state.courses = await coursesRes.json();
@@ -1374,13 +1512,6 @@
           ? allStudents.filter(s => s.level === state.selectedLevel)
           : allStudents;
         state.sessions = await sessionsRes.json();
-
-        allStudents.forEach(s => {
-          if (s.face_descriptor) {
-            state.cachedTemplates[s.matric_no] = s.face_descriptor;
-          }
-        });
-        localStorage.setItem('eng_cached_biometric_templates', JSON.stringify(state.cachedTemplates));
 
         populateDropdowns();
         if (state.activeTab === 'lecturer' && !getActiveRoleSession('lecturer')) {
@@ -1460,7 +1591,7 @@
       if (state.selectedSemester) url += `&semester=${state.selectedSemester}`;
       if (courseId) url += `&course_id=${courseId}`;
 
-      const res = await fetch(url);
+      const res = await fetch(url, { headers: authHeaders(state.activeTab === 'lecturer' ? 'lecturer' : 'hod') });
       state.hodReport = await res.json();
 
       document.getElementById('hodDeptHeading').textContent =
@@ -1499,14 +1630,15 @@
             : '<span title="Barred (<70%)" aria-label="Barred" class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40 font-bold text-xs">✕</span>';
           const barColor = st.attendance_pct >= 75 ? 'bg-emerald-500' : (st.attendance_pct >= 70 ? 'bg-amber-400' : 'bg-rose-500');
           const instEmail = st.email || '-';
+          const shownEmail = state.hodShowEmails ? instEmail : maskEmailClient(instEmail);
 
           return `
             <tr class="border-b border-slate-800/60 hover:bg-slate-900/50 transition">
               <td class="py-3 px-3 sm:px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
-              <td class="py-3 px-3 sm:px-4 font-mono text-xs font-semibold text-white whitespace-nowrap">${st.matric_no}</td>
-              <td class="py-3 px-3 sm:px-4 text-sm text-slate-200 whitespace-nowrap">${st.full_name}</td>
+              <td class="py-3 px-3 sm:px-4 font-mono text-xs font-semibold text-white whitespace-nowrap">${escapeHtml(st.matric_no)}</td>
+              <td class="py-3 px-3 sm:px-4 text-sm text-slate-200 whitespace-nowrap">${escapeHtml(st.full_name)}</td>
               <td class="py-3 px-3 sm:px-4 font-mono text-xs text-slate-400">
-                <a href="mailto:${instEmail}?subject=Attendance%20Notice%20(${encodeURIComponent(course.course_code)})" class="hover:text-emerald-400 underline decoration-slate-700 min-h-[44px]" title="Email student">${instEmail}</a>
+                <a href="mailto:${encodeURIComponent(instEmail)}?subject=Attendance%20Notice%20(${encodeURIComponent(course.course_code)})" class="hover:text-emerald-400 underline decoration-slate-700 min-h-[44px]" title="Email student">${escapeHtml(shownEmail)}</a>
               </td>
               <td class="py-3 px-3 sm:px-4 text-xs">
                 ${st.biometric_enrolled
@@ -1676,9 +1808,9 @@
             return `
               <tr class="border-b border-slate-800/60 hover:bg-slate-900/50 transition">
                 <td class="py-2.5 px-3 sm:px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
-                <td class="py-2.5 px-3 sm:px-4 font-mono text-xs font-semibold text-white whitespace-nowrap">${st.matric_no}</td>
-                <td class="py-2.5 px-3 sm:px-4 text-sm text-slate-200 whitespace-nowrap">${st.full_name}</td>
-                <td class="py-2.5 px-3 sm:px-4 font-mono text-xs text-slate-400">${st.email || '-'}</td>
+                <td class="py-2.5 px-3 sm:px-4 font-mono text-xs font-semibold text-white whitespace-nowrap">${escapeHtml(st.matric_no)}</td>
+                <td class="py-2.5 px-3 sm:px-4 text-sm text-slate-200 whitespace-nowrap">${escapeHtml(st.full_name)}</td>
+                <td class="py-2.5 px-3 sm:px-4 font-mono text-xs text-slate-400">${escapeHtml(maskEmailClient(st.email))}</td>
                 <td class="py-2.5 px-3 sm:px-4 font-mono text-xs text-slate-300 whitespace-nowrap">${st.attended_classes}/${st.total_classes}</td>
                 <td class="py-2.5 px-3 sm:px-4 w-32 sm:w-40">
                   <div class="flex items-center gap-2">
@@ -2061,11 +2193,11 @@
         return `
           <tr class="border-b border-slate-800/60 hover:bg-slate-900/50 transition">
             <td class="py-2.5 px-4 font-mono text-xs text-slate-400">${idx + 1}</td>
-            <td class="py-2.5 px-4 font-mono text-xs font-semibold text-white">${st.matric_no}</td>
-            <td class="py-2.5 px-4 text-sm text-slate-200 flex items-center">${thumbHtml}<span>${st.full_name}</span></td>
-            <td class="py-2.5 px-4 font-mono text-xs text-slate-400">${st.email || '-'}</td>
+            <td class="py-2.5 px-4 font-mono text-xs font-semibold text-white">${escapeHtml(st.matric_no)}</td>
+            <td class="py-2.5 px-4 text-sm text-slate-200 flex items-center">${thumbHtml}<span>${escapeHtml(st.full_name)}</span></td>
+            <td class="py-2.5 px-4 font-mono text-xs text-slate-400">${escapeHtml(maskEmailClient(st.email))}</td>
             <td class="py-2.5 px-4 text-xs">${bioBadge}</td>
-            <td class="py-2.5 px-4 text-xs text-slate-400">${st.enrolled_by_rep || `${lvl}L Course Rep`}</td>
+            <td class="py-2.5 px-4 text-xs text-slate-400">${escapeHtml(st.enrolled_by_rep || `${lvl}L Course Rep`)}</td>
           </tr>
         `;
       }).join('');
@@ -2543,10 +2675,12 @@
       if (!matric) return;
 
       const semParam = state.selectedSemester ? `&semester=${state.selectedSemester}` : '';
-      const res = await fetch(`/api/student/lookup?matric_no=${encodeURIComponent(matric)}${semParam}`);
+      const res = await fetch(`/api/student/lookup?matric_no=${encodeURIComponent(matric)}${semParam}`, {
+        headers: authHeaders('student')
+      });
       const data = await res.json();
       if (!res.ok) {
-        box.innerHTML = `<div class="p-4 rounded-xl bg-rose-950/40 border border-rose-500/40 text-xs text-rose-200">${data.detail || 'Student not found'}</div>`;
+        box.innerHTML = `<div class="p-4 rounded-xl bg-rose-950/40 border border-rose-500/40 text-xs text-rose-200">${escapeHtml(data.detail || 'Student not found')}</div>`;
         return;
       }
 
@@ -2924,6 +3058,11 @@
 
     // Initialize App on Load & Live 1-Second Classroom PIN / 10-Minute Attendance Window Ticker
     window.addEventListener('DOMContentLoaded', async () => {
+      syncThemeToggleButtons();
+      document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
+      document.addEventListener('touchmove', (e) => {
+        if (e.touches && e.touches.length > 1) e.preventDefault();
+      }, { passive: false });
       updateNetworkUI();
       await loadDepartments();
       renderSecurityState();
