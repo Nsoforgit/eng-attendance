@@ -161,6 +161,24 @@
     .safe-bottom-nav {
       padding-bottom: max(0.5rem, env(safe-area-inset-bottom));
     }
+    .header-hamburger-btn {
+      display: none;
+    }
+    @media (max-width: 425px) {
+      .header-hamburger-btn {
+        display: inline-flex;
+      }
+      .header-collapsible-item {
+        display: none !important;
+      }
+      header.header-menu-open .header-collapsible-item {
+        display: flex !important;
+      }
+      header.header-menu-open {
+        max-height: 85dvh;
+        overflow-y: auto;
+      }
+    }
     .glass { background: rgba(17, 24, 39, 0.86); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.08); }
     .scan-line {
       position: absolute; left: 0; right: 0; height: 3px;
@@ -183,7 +201,7 @@
 <body class="min-h-screen pb-24 sm:pb-8 font-sans antialiased selection:bg-emerald-500 selection:text-slate-950">
 
   <!-- TOP HEADER & LIVE NETWORK / SEMESTER / LEVEL BAR -->
-  <header class="sticky top-0 z-50 glass border-b border-slate-800/80 no-print">
+  <header id="mainStickyHeader" class="sticky top-0 z-50 glass border-b border-slate-800/80 no-print">
     <div class="max-w-7xl mx-auto px-3.5 sm:px-6 py-2.5 sm:py-3 flex flex-wrap items-center justify-between gap-2.5">
       <div class="flex items-center justify-between w-full sm:w-auto gap-2">
         <div class="flex items-center gap-2.5">
@@ -198,19 +216,23 @@
           </div>
         </div>
 
-        <!-- Mobile-Only Compact Auth Lock & Theme Toggle in Top Corner -->
+        <!-- Mobile-Only Compact Auth Lock & Theme Toggle (>425px up to sm) + <=425px Hamburger -->
         <div class="flex sm:hidden items-center gap-1.5">
-          <button type="button" onclick="toggleThemeMode()" id="themeToggleBtnMobile" aria-label="Toggle Light or Dark Mode" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-slate-900/90 border-slate-700 text-slate-200 min-h-[44px]">
+          <button type="button" onclick="toggleThemeMode()" id="themeToggleBtnMobile" aria-label="Toggle Light or Dark Mode" class="header-collapsible-item px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-slate-900/90 border-slate-700 text-slate-200 min-h-[44px]">
             Light
           </button>
-          <button onclick="toggleSimulatedOffline()" id="networkBadgeBtnMobile" class="px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 min-h-[44px]">
+          <button onclick="toggleSimulatedOffline()" id="networkBadgeBtnMobile" class="header-collapsible-item px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 min-h-[44px]">
             Online
+          </button>
+          <button type="button" onclick="toggleHeaderMenu()" id="headerHamburgerBtn" aria-label="Toggle header menu" aria-expanded="false" class="header-hamburger-btn items-center justify-center w-11 h-11 min-h-[44px] rounded-xl border bg-slate-900/90 border-slate-700 text-slate-200 hover:border-emerald-500/50 transition">
+            <svg id="headerHamburgerIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
+            <svg id="headerCloseIcon" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6l-12 12"/></svg>
           </button>
         </div>
       </div>
 
       <!-- Global Controls: Department, Semester (1st/2nd), Level (300L-500L), Network -->
-      <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
+      <div class="header-collapsible-item flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
         <!-- Department Selector -->
         <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-1 flex-1 sm:flex-initial min-w-[140px]">
           <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Dept:</span>
@@ -251,7 +273,7 @@
     </div>
 
     <!-- DESKTOP ROLE NAVIGATION TABS + ACTIVE SECURITY SESSION STATUS BAR -->
-    <div class="max-w-7xl mx-auto px-3.5 sm:px-6 border-t border-slate-800/60 bg-slate-950/60 flex items-center justify-between gap-2 flex-wrap">
+    <div class="header-collapsible-item max-w-7xl mx-auto px-3.5 sm:px-6 border-t border-slate-800/60 bg-slate-950/60 flex items-center justify-between gap-2 flex-wrap">
       <!-- Desktop / Tablet Role Tabs (Hidden on phones because phones use the Fixed Bottom Thumb-Zone Bar) -->
       <nav class="hidden sm:flex items-center gap-1 overflow-x-auto py-1.5 text-xs sm:text-sm font-medium">
         <button onclick="switchRoleTab('hod')" id="tab-hod" class="role-tab px-3.5 py-2 rounded-lg transition whitespace-nowrap flex items-center gap-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold min-h-[44px]">
@@ -1064,6 +1086,18 @@
       document.documentElement.classList.toggle('dark', nextDark);
       localStorage.setItem('eng_theme_mode', nextDark ? 'dark' : 'light');
       syncThemeToggleButtons();
+    }
+
+    function toggleHeaderMenu() {
+      const header = document.getElementById('mainStickyHeader');
+      const btn = document.getElementById('headerHamburgerBtn');
+      const burger = document.getElementById('headerHamburgerIcon');
+      const closeIcon = document.getElementById('headerCloseIcon');
+      if (!header || !btn) return;
+      const isOpen = header.classList.toggle('header-menu-open');
+      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+      if (burger) burger.classList.toggle('hidden', isOpen);
+      if (closeIcon) closeIcon.classList.toggle('hidden', !isOpen);
     }
 
     function toggleHodEmailVisibility() {
