@@ -168,15 +168,44 @@
       .header-hamburger-btn {
         display: inline-flex;
       }
-      .header-collapsible-item {
+      .header-hide-xs {
         display: none !important;
       }
-      header.header-menu-open .header-collapsible-item {
+      #mobileLeftDrawer #headerControlsInner {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.75rem !important;
+        width: 100% !important;
+      }
+      #mobileLeftDrawer #headerControlsInner > div {
+        width: 100% !important;
+        justify-content: space-between !important;
+      }
+      #mobileLeftDrawer #headerControlsInner > div > button {
+        flex: 1 1 0%;
+        text-align: center;
+      }
+      #mobileLeftDrawer #themeToggleBtn,
+      #mobileLeftDrawer #networkBadgeBtn,
+      #mobileLeftDrawer #syncQueueBtn {
+        width: 100% !important;
+        justify-content: center !important;
+      }
+      #mobileLeftDrawer #themeToggleBtn,
+      #mobileLeftDrawer #networkBadgeBtn {
         display: flex !important;
       }
-      header.header-menu-open {
-        max-height: 85dvh;
-        overflow-y: auto;
+      #mobileLeftDrawer #activeAuthBar {
+        width: 100% !important;
+        padding: 0.75rem !important;
+        border-radius: 0.75rem;
+        background: rgba(15, 23, 42, 0.75);
+        border: 1px solid rgba(51, 65, 85, 0.7);
+      }
+      html:not(.dark) #mobileLeftDrawer #activeAuthBar {
+        background: #f1f5f9;
+        border-color: #cbd5e1;
       }
     }
     .glass { background: rgba(17, 24, 39, 0.86); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,0.08); }
@@ -218,21 +247,21 @@
 
         <!-- Mobile-Only Compact Auth Lock & Theme Toggle (>425px up to sm) + <=425px Hamburger -->
         <div class="flex sm:hidden items-center gap-1.5">
-          <button type="button" onclick="toggleThemeMode()" id="themeToggleBtnMobile" aria-label="Toggle Light or Dark Mode" class="header-collapsible-item px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-slate-900/90 border-slate-700 text-slate-200 min-h-[44px]">
+          <button type="button" onclick="toggleThemeMode()" id="themeToggleBtnMobile" aria-label="Toggle Light or Dark Mode" class="header-hide-xs px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-slate-900/90 border-slate-700 text-slate-200 min-h-[44px]">
             Light
           </button>
-          <button onclick="toggleSimulatedOffline()" id="networkBadgeBtnMobile" class="header-collapsible-item px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 min-h-[44px]">
+          <button onclick="toggleSimulatedOffline()" id="networkBadgeBtnMobile" class="header-hide-xs px-2.5 py-1.5 rounded-lg text-[11px] font-mono border bg-emerald-500/10 border-emerald-500/30 text-emerald-300 min-h-[44px]">
             Online
           </button>
-          <button type="button" onclick="toggleHeaderMenu()" id="headerHamburgerBtn" aria-label="Toggle header menu" aria-expanded="false" class="header-hamburger-btn items-center justify-center w-11 h-11 min-h-[44px] rounded-xl border bg-slate-900/90 border-slate-700 text-slate-200 hover:border-emerald-500/50 transition">
-            <svg id="headerHamburgerIcon" class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
-            <svg id="headerCloseIcon" class="w-5 h-5 hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6l-12 12"/></svg>
+          <button type="button" onclick="toggleHeaderMenu()" id="headerHamburgerBtn" aria-label="Open navigation drawer" aria-expanded="false" class="header-hamburger-btn items-center justify-center w-11 h-11 min-h-[44px] rounded-xl border bg-slate-900/90 border-slate-700 text-slate-200 hover:border-emerald-500/50 transition">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M4 7h16M4 12h16M4 17h16"/></svg>
           </button>
         </div>
       </div>
 
-      <!-- Global Controls: Department, Semester (1st/2nd), Level (300L-500L), Network -->
-      <div class="header-collapsible-item flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
+      <!-- Global Controls Host (Moved into Left Drawer at <=425px) -->
+      <div id="headerControlsHost" class="header-hide-xs w-full sm:w-auto">
+      <div id="headerControlsInner" class="flex items-center gap-1.5 sm:gap-2 flex-wrap w-full sm:w-auto justify-between sm:justify-end">
         <!-- Department Selector -->
         <div class="flex items-center gap-1.5 bg-slate-900/90 border border-slate-700/80 rounded-xl px-2.5 py-1 flex-1 sm:flex-initial min-w-[140px]">
           <span class="text-[11px] uppercase tracking-wider text-slate-400 font-semibold">Dept:</span>
@@ -270,10 +299,11 @@
           <span>Sync <span id="offlineCountBadge">0</span> Queued</span>
         </button>
       </div>
+      </div>
     </div>
 
     <!-- DESKTOP ROLE NAVIGATION TABS + ACTIVE SECURITY SESSION STATUS BAR -->
-    <div class="header-collapsible-item max-w-7xl mx-auto px-3.5 sm:px-6 border-t border-slate-800/60 bg-slate-950/60 flex items-center justify-between gap-2 flex-wrap">
+    <div id="headerNavHost" class="header-hide-xs max-w-7xl mx-auto px-3.5 sm:px-6 border-t border-slate-800/60 bg-slate-950/60 flex items-center justify-between gap-2 flex-wrap">
       <!-- Desktop / Tablet Role Tabs (Hidden on phones because phones use the Fixed Bottom Thumb-Zone Bar) -->
       <nav class="hidden sm:flex items-center gap-1 overflow-x-auto py-1.5 text-xs sm:text-sm font-medium">
         <button onclick="switchRoleTab('hod')" id="tab-hod" class="role-tab px-3.5 py-2 rounded-lg transition whitespace-nowrap flex items-center gap-2 bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 font-semibold min-h-[44px]">
@@ -299,6 +329,26 @@
       </div>
     </div>
   </header>
+
+  <!-- <=425px LEFT SLIDE-IN NAVIGATION DRAWER -->
+  <div id="mobileDrawerBackdrop" onclick="closeHeaderMenu()" class="fixed inset-0 z-[55] bg-slate-950/70 backdrop-blur-sm hidden no-print"></div>
+  <aside id="mobileLeftDrawer" aria-label="Mobile Navigation Drawer" class="fixed top-0 left-0 bottom-0 z-[60] w-[290px] max-w-[85vw] glass border-r border-slate-800/80 shadow-2xl transform -translate-x-full transition-transform duration-200 ease-out flex flex-col no-print">
+    <div class="flex items-center justify-between px-4 py-3 border-b border-slate-800/80">
+      <div class="flex items-center gap-2.5">
+        <div class="w-8 h-8 rounded-xl bg-gradient-to-br from-emerald-400 to-teal-600 flex items-center justify-center font-display font-bold text-slate-950 text-sm shrink-0">
+          EA
+        </div>
+        <span class="font-display font-bold text-base text-white">EngAttend</span>
+      </div>
+      <button type="button" onclick="closeHeaderMenu()" aria-label="Close navigation drawer" class="inline-flex items-center justify-center w-11 h-11 min-h-[44px] rounded-xl border border-slate-700 bg-slate-900/90 text-slate-200 hover:border-emerald-500/50 transition">
+        <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" d="M6 6l12 12M18 6l-12 12"/></svg>
+      </button>
+    </div>
+    <div class="flex-1 overflow-y-auto p-4 space-y-4">
+      <div id="drawerAuthSlot" class="space-y-1.5"></div>
+      <div id="drawerControlsSlot" class="space-y-3"></div>
+    </div>
+  </aside>
 
   <!-- MOBILE THUMB-ZONE BOTTOM NAVIGATION BAR (49pt+ Ergonomic Reach on Smartphones) -->
   <nav aria-label="Mobile Role Navigation" class="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-950/95 backdrop-blur-xl border-t border-slate-800 safe-bottom-nav no-print">
@@ -1088,16 +1138,62 @@
       syncThemeToggleButtons();
     }
 
-    function toggleHeaderMenu() {
-      const header = document.getElementById('mainStickyHeader');
+    function syncResponsiveHeaderPlacement() {
+      const isCompact = window.matchMedia('(max-width: 425px)').matches;
+      const controlsInner = document.getElementById('headerControlsInner');
+      const authBar = document.getElementById('activeAuthBar');
+      const controlsHost = document.getElementById('headerControlsHost');
+      const navHost = document.getElementById('headerNavHost');
+      const drawerControlsSlot = document.getElementById('drawerControlsSlot');
+      const drawerAuthSlot = document.getElementById('drawerAuthSlot');
+      if (!controlsInner || !authBar || !controlsHost || !navHost || !drawerControlsSlot || !drawerAuthSlot) return;
+
+      if (isCompact) {
+        if (controlsInner.parentElement !== drawerControlsSlot) {
+          drawerControlsSlot.appendChild(controlsInner);
+        }
+        if (authBar.parentElement !== drawerAuthSlot) {
+          drawerAuthSlot.appendChild(authBar);
+        }
+      } else {
+        if (controlsInner.parentElement !== controlsHost) {
+          controlsHost.appendChild(controlsInner);
+        }
+        if (authBar.parentElement !== navHost) {
+          navHost.appendChild(authBar);
+        }
+        closeHeaderMenu();
+      }
+    }
+
+    function openHeaderMenu() {
+      const drawer = document.getElementById('mobileLeftDrawer');
+      const backdrop = document.getElementById('mobileDrawerBackdrop');
       const btn = document.getElementById('headerHamburgerBtn');
-      const burger = document.getElementById('headerHamburgerIcon');
-      const closeIcon = document.getElementById('headerCloseIcon');
-      if (!header || !btn) return;
-      const isOpen = header.classList.toggle('header-menu-open');
-      btn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
-      if (burger) burger.classList.toggle('hidden', isOpen);
-      if (closeIcon) closeIcon.classList.toggle('hidden', !isOpen);
+      if (!drawer || !backdrop) return;
+      drawer.classList.remove('-translate-x-full');
+      backdrop.classList.remove('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'true');
+    }
+
+    function closeHeaderMenu() {
+      const drawer = document.getElementById('mobileLeftDrawer');
+      const backdrop = document.getElementById('mobileDrawerBackdrop');
+      const btn = document.getElementById('headerHamburgerBtn');
+      if (!drawer || !backdrop) return;
+      drawer.classList.add('-translate-x-full');
+      backdrop.classList.add('hidden');
+      if (btn) btn.setAttribute('aria-expanded', 'false');
+    }
+
+    function toggleHeaderMenu() {
+      const drawer = document.getElementById('mobileLeftDrawer');
+      if (!drawer) return;
+      if (drawer.classList.contains('-translate-x-full')) {
+        openHeaderMenu();
+      } else {
+        closeHeaderMenu();
+      }
     }
 
     function toggleHodEmailVisibility() {
@@ -3092,6 +3188,8 @@
 
     // Initialize App on Load & Live 1-Second Classroom PIN / 10-Minute Attendance Window Ticker
     window.addEventListener('DOMContentLoaded', async () => {
+      syncResponsiveHeaderPlacement();
+      window.addEventListener('resize', syncResponsiveHeaderPlacement);
       syncThemeToggleButtons();
       document.addEventListener('gesturestart', (e) => e.preventDefault(), { passive: false });
       document.addEventListener('touchmove', (e) => {
