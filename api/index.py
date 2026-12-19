@@ -8,7 +8,9 @@ import os
 import json
 import math
 import hashlib
+import logging
 import secrets
+import tempfile
 from pathlib import Path
 from datetime import datetime, timezone, timedelta
 from typing import List, Optional, Dict, Any
@@ -56,7 +58,7 @@ if RAW_DB_URL:
         print(f"Supabase direct connection notice ({db_err}); using resilient fallback.")
 
 if engine is None:
-    db_path = "/tmp/eng_attendance_v2.db" if os.name != "nt" else "./eng_attendance_v2.db"
+    db_path = str(Path(tempfile.gettempdir()) / "eng_attendance_v2.db") if os.name != "nt" else "./eng_attendance_v2.db"
     DATABASE_URL = f"sqlite:///{db_path}"
     engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
 
@@ -395,8 +397,12 @@ def run_schema_migrations():
             except Exception:
                 try:
                     conn.execute(text(sql.replace(" IF NOT EXISTS", "")))
-                except Exception:
-                    pass
+                except Exception as mig_err:
+                    err_text = str(mig_err).lower()
+                    if "duplicate column" in err_text or "already exists" in err_text:
+                        logging.getLogger("eng_attendance").debug("Migration already applied: %s", sql)
+                    else:
+                        logging.getLogger("eng_attendance").warning("Migration skipped (%s): %s", sql, mig_err)
 
 
 def init_and_seed_db():
@@ -1336,8 +1342,8 @@ def enroll_student_biometrics(
                     )
         except HTTPException:
             raise
-        except Exception:
-            pass
+        except Exception as vec_err:
+            logging.getLogger("eng_attendance").warning("Skipped invalid biometric template for %s: %s", other.matric_no, vec_err)
 
     student = db.query(Student).filter(Student.matric_no == matric).first()
 
@@ -1783,8 +1789,8 @@ def _process_single_checkin(
                     )
         except HTTPException:
             raise
-        except Exception:
-            pass
+        except Exception as vec_err:
+            logging.getLogger("eng_attendance").warning("Skipped invalid biometric template for %s: %s", other.matric_no, vec_err)
 
     if euclidean_dist > 0.42 or sim < 0.905:
         raise HTTPException(
